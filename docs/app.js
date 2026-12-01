@@ -78,13 +78,24 @@ function tier(level) {
   return '<span class="tier tier-' + level + '">' + level + ' · ' + levels[level] + '</span>';
 }
 
+function imageUrl(value) {
+  return /^\.\/visuals\/[a-z0-9-]+\.webp$/.test(value) ? value : publicUrl(value);
+}
+
+function videoUrl(asset) {
+  if (asset.start == null) return asset.video;
+  return asset.video + "#t=" + asset.start + (asset.end == null ? "" : "," + asset.end);
+}
+
 function visual(asset, key, { eager = false } = {}) {
-  if (!asset || !asset.image) return '<div class="visual visual-missing"></div>';
+  if (!asset) return "";
+  const alt = escapeHtml(asset.alt || asset.title);
+  const poster = '<img src="' + imageUrl(asset.image) + '" alt="' + alt + '"'
+    + (asset.backup ? ' data-backup="' + publicUrl(asset.backup) + '"' : '')
+    + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">';
   mediaButtons.set(key, asset);
   const hasMotion = Boolean(asset.video || asset.youtube);
-  return '<div class="visual"><img src="' + publicUrl(asset.image) + '" alt="' + escapeHtml(asset.alt || asset.title) + '"'
-    + (asset.backup ? ' data-backup="' + publicUrl(asset.backup) + '"' : '')
-    + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">'
+  return '<div class="visual">' + poster
     + (hasMotion ? '<button type="button" class="visual-play" data-play="' + escapeHtml(key) + '" aria-label="'
       + escapeHtml(asset.title + " 영상 재생") + '"><span class="play-icon" aria-hidden="true"></span></button>' : '')
     + '</div>';
@@ -104,8 +115,8 @@ function openMedia(asset) {
   holder.replaceChildren();
   if (asset.video) {
     const player = document.createElement("video");
-    player.src = asset.video;
-    player.poster = asset.image || "";
+    player.src = videoUrl(asset);
+    if (asset.image) player.poster = asset.image;
     player.controls = true;
     player.playsInline = true;
     player.preload = "metadata";
@@ -121,7 +132,9 @@ function openMedia(asset) {
     player.play().catch(() => {});
   } else if (asset.youtube && /^[\w-]{11}$/.test(asset.youtube)) {
     const player = document.createElement("iframe");
-    player.src = "https://www.youtube-nocookie.com/embed/" + asset.youtube + "?autoplay=1&rel=0";
+    const from = asset.start == null ? "" : "&start=" + asset.start;
+    const until = asset.end == null ? "" : "&end=" + asset.end;
+    player.src = "https://www.youtube-nocookie.com/embed/" + asset.youtube + "?autoplay=1&rel=0" + from + until;
     player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     player.allowFullscreen = true;
     player.title = asset.title;
@@ -166,12 +179,16 @@ function skillRows(matches) {
     + tier(skill.importance) + '</button>').join("");
 }
 
-function skillMedia(skill) {
-  if (assets.bySkill[skill.id]) return { asset: assets.bySkill[skill.id], scope: "스킬 데모" };
-  for (const id of skill.cases) {
-    if (assets.byCase[id]) return { asset: assets.byCase[id], scope: "연결된 사례" };
-  }
-  return { asset: assets.byCluster[skill.cluster], scope: "같은 클러스터의 예시" };
+function skillFigure(skill) {
+  const asset = assets.bySkill[skill.id];
+  if (!asset) return "";
+  let credit = asset.generated
+    ? '동작 설명용 · AI 생성 이미지'
+    : remoteLink(asset.title, asset.source) + ' · ' + escapeHtml(asset.status);
+  if (asset.reference) credit += ' · ' + remoteLink(...asset.reference);
+  return '<figure class="skill-media">' + visual(asset, "detail-" + skill.id)
+    + '<figcaption><span class="motion-cue">' + escapeHtml(asset.cue) + '</span><span class="media-credit">'
+    + credit + '</span></figcaption></figure>';
 }
 
 function sourceRows(skill) {
@@ -196,12 +213,9 @@ function renderDetail(skill) {
     detail.innerHTML = '<p class="empty">다른 검색어나 필터로 스킬을 찾아보세요.</p>';
     return;
   }
-  const { asset, scope } = skillMedia(skill);
-  const media = asset ? '<figure>' + visual(asset, "detail-" + skill.id) + '<figcaption>'
-    + escapeHtml(scope) + ' · ' + remoteLink(asset.title, asset.source) + ' · ' + escapeHtml(asset.status) + '</figcaption></figure>' : '';
   detail.innerHTML = '<div class="detail-head"><div class="detail-heading"><div><span class="detail-kicker">' + escapeHtml(clusters.get(skill.cluster))
     + '</span><h3>' + escapeHtml(skill.name) + '</h3></div>' + tier(skill.importance) + '</div><p>' + escapeHtml(skill.description) + '</p></div>'
-    + media + '<div class="detail-extra"><h4>제조 적용</h4><p>' + escapeHtml(skill.reason) + '</p><details><summary>근거 사례 ' + skill.cases.length
+    + skillFigure(skill) + '<div class="detail-extra"><h4>제조 적용</h4><p>' + escapeHtml(skill.reason) + '</p><details><summary>근거 사례 ' + skill.cases.length
     + '건</summary><ul class="sources">' + sourceRows(skill) + '</ul></details></div>';
 }
 
