@@ -8,8 +8,8 @@ const clusters = new Map(atlas.clusters.map(entry => [entry.id, entry.name]));
 const levels = { 3: "매우 필수적", 2: "있으면 좋음", 1: "없어도 됨" };
 const orderedSkills = [...atlas.skills].sort((a, b) => b.importance - a.importance);
 const elements = Object.fromEntries([
-  "nav-method", "hero-media",
-  "cluster-chart", "importance-controls", "result-summary", "reset-filter", "search", "skill-list",
+  "nav-method", "treemap", "skill-treemap", "map-overview", "back-to-map",
+  "importance-controls", "result-summary", "reset-filter", "search", "skill-list",
   "paging", "load-more", "skill-detail", "workspace",
   "media-dialog", "media-dialog-title", "dialog-media", "dialog-source", "method-dialog"
 ].map(id => [id, document.getElementById(id)]));
@@ -87,24 +87,18 @@ function videoUrl(asset) {
   return asset.video + "#t=" + asset.start + (asset.end == null ? "" : "," + asset.end);
 }
 
-function visual(asset, key, { eager = false } = {}) {
+function visual(asset, key) {
   if (!asset) return "";
   const alt = escapeHtml(asset.alt || asset.title);
   const poster = '<img src="' + imageUrl(asset.image) + '" alt="' + alt + '"'
     + (asset.backup ? ' data-backup="' + publicUrl(asset.backup) + '"' : '')
-    + (eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">';
+    + ' loading="lazy" decoding="async">';
   mediaButtons.set(key, asset);
   const hasMotion = Boolean(asset.video || asset.youtube);
   return '<div class="visual">' + poster
     + (hasMotion ? '<button type="button" class="visual-play" data-play="' + escapeHtml(key) + '" aria-label="'
       + escapeHtml(asset.title + " 영상 재생") + '"><span class="play-icon" aria-hidden="true"></span></button>' : '')
     + '</div>';
-}
-
-function installHero(element, asset, id) {
-  if (!asset) return;
-  element.innerHTML = visual(asset, id, { eager: id === "opening" })
-    + '<figcaption>' + remoteLink(asset.title, asset.source) + '<span>' + escapeHtml(asset.status) + '</span></figcaption>';
 }
 
 function openMedia(asset) {
@@ -144,24 +138,66 @@ function openMedia(asset) {
   }
 }
 
-function renderChart() {
-  const counts = new Map(atlas.clusters.map(cluster => [cluster.id, [0, 0, 0, 0]]));
-  for (const skill of atlas.skills) counts.get(skill.cluster)[skill.importance]++;
-  const max = Math.max(...[...counts.values()].map(row => row[1] + row[2] + row[3]));
-  elements["cluster-chart"].innerHTML = atlas.clusters.map(cluster => {
-    const row = counts.get(cluster.id);
-    const total = row[1] + row[2] + row[3];
-    const accessible = cluster.name + " " + total + "개, 3단계 " + row[3] + "개, 2단계 " + row[2] + "개, 1단계 " + row[1] + "개";
-    const bars = [3, 2, 1].filter(level => row[level]).map(level => '<i class="level-' + level + '" style="width:' + (100 * row[level] / max) + '%"></i>').join("");
-    return '<button type="button" class="cluster-row" data-cluster="' + cluster.id + '" aria-pressed="false" aria-label="' + escapeHtml(accessible)
-      + '"><span class="cluster-label">' + escapeHtml(cluster.name) + '</span><span class="bar-track" aria-hidden="true">' + bars
-      + '</span><span class="cluster-amount" aria-hidden="true">' + total + '</span></button>';
+const mapNames = {
+  "flex-01": "케이블·시트 위치 유지",
+  "flex-02": "박막 가장자리 박리",
+  "flex-03": "포장 개봉·취출",
+  "flex-05": "시트 펼침·접기",
+  "flow-05": "혼재 상자 팔레타이징",
+};
+
+function renderMapGroup(group) {
+  const title = escapeHtml(group.name);
+  const size = group.skills.length;
+  const columns = Math.ceil(size / 2);
+  const tiles = group.skills.map(skill => {
+    const label = escapeHtml(skill.name);
+    const tileLabel = escapeHtml(mapNames[skill.id] || skill.name);
+    const importance = escapeHtml(skill.importance + " · " + levels[skill.importance]);
+    return '<button type="button" class="skill-tile tile-' + skill.importance + '" data-map-skill="' + skill.id
+      + '" title="' + label + ' · ' + importance + '" aria-label="' + label + '" aria-pressed="false" aria-description="' + importance
+      + '"><span>' + tileLabel + '</span></button>';
   }).join("");
+  return '<section class="map-group" data-map-group="' + group.id + '" aria-labelledby="map-label-' + group.id
+    + '"><button type="button" class="map-label" id="map-label-' + group.id + '" data-cluster="' + group.id
+    + '" aria-pressed="false"><span>' + title + '</span><span class="map-count">' + size + '</span></button>'
+    + '<div class="map-tiles" style="--columns:' + columns + ';--remainder:' + (1 + size % 2) + '">' + tiles + '</div></section>';
+}
+
+function renderTreemap() {
+  const groups = atlas.clusters.map(cluster => ({
+    ...cluster,
+    skills: orderedSkills.filter(skill => skill.cluster === cluster.id)
+  })).sort((a, b) => b.skills.length - a.skills.length);
+  const rowCount = Math.ceil(groups.length / 5);
+  elements["skill-treemap"].innerHTML = Array.from({ length: rowCount }, (_, index) => {
+    const first = Math.floor(index * groups.length / rowCount);
+    const last = Math.floor((index + 1) * groups.length / rowCount);
+    const row = groups.slice(first, last);
+    const columns = row.map(group => "minmax(0," + group.skills.length + "fr)").join(" ");
+    return '<div class="map-row" style="--map-columns:' + columns + '">' + row.map(renderMapGroup).join("") + '</div>';
+  }).join("");
+}
+
+function updateTreemap(matches) {
+  const map = elements["skill-treemap"];
+  map.classList.toggle("is-focused", Boolean(state.cluster));
+  elements["map-overview"].hidden = !state.cluster;
+  for (const group of map.querySelectorAll("[data-map-group]")) {
+    const active = group.dataset.mapGroup === state.cluster;
+    group.hidden = Boolean(state.cluster) && !active;
+    group.querySelector("[data-cluster]").setAttribute("aria-pressed", active);
+  }
+  const visibleSkills = new Set(matches.map(skill => skill.id));
+  for (const tile of map.querySelectorAll("[data-map-skill]")) {
+    tile.disabled = !visibleSkills.has(tile.dataset.mapSkill);
+    tile.setAttribute("aria-pressed", tile.dataset.mapSkill === state.skill);
+  }
 }
 
 function renderTierFilter() {
   elements["importance-controls"].innerHTML = [0, 3, 2, 1].map(level => '<button type="button" data-level="' + level + '" aria-pressed="false">'
-    + (level ? level + " · " + levels[level] : "전체 중요도") + '</button>').join("");
+    + (level ? '<i class="tier-dot tile-' + level + '" aria-hidden="true"></i>' + level + ' · ' + levels[level] : "전체 중요도") + '</button>').join("");
 }
 
 function matchingSkills() {
@@ -226,7 +262,7 @@ function refreshSkills() {
   if (selectedIndex >= state.limit) state.limit = Math.ceil((selectedIndex + 1) / 10) * 10;
   elements["result-summary"].textContent = (state.cluster ? clusters.get(state.cluster) + " · " : "") + "스킬 " + matches.length + "개";
   elements["reset-filter"].hidden = !(state.cluster || state.level || state.query);
-  for (const button of elements["cluster-chart"].querySelectorAll("button")) button.setAttribute("aria-pressed", button.dataset.cluster === state.cluster);
+  updateTreemap(matches);
   for (const button of elements["importance-controls"].querySelectorAll("button")) button.setAttribute("aria-pressed", Number(button.dataset.level) === state.level);
   elements["skill-list"].innerHTML = skillRows(matches);
   elements.paging.hidden = matches.length <= state.limit;
@@ -240,26 +276,46 @@ function applyFilters() {
   setRoute();
 }
 
-function chooseSkill(id) {
-  const skill = skillIndex.get(id);
-  if (!skill) return;
+function chooseSkill(id, fromMap = false) {
+  if (!skillIndex.has(id)) return;
   state.skill = id;
-  for (const button of elements["skill-list"].querySelectorAll("button")) button.setAttribute("aria-pressed", button.dataset.skill === id);
-  renderDetail(skill);
+  refreshSkills();
   setRoute();
-  if (matchMedia("(max-width: 760px)").matches) {
+  if (fromMap || matchMedia("(max-width: 760px)").matches) {
     elements["skill-detail"].focus({ preventScroll: true });
     elements["skill-detail"].scrollIntoView({ block: "start" });
+  } else {
+    elements["skill-list"].querySelector('[data-skill="' + id + '"]')?.focus({ preventScroll: true });
   }
 }
 
-elements.search.addEventListener("input", () => { state.query = elements.search.value; applyFilters(); });
-elements["cluster-chart"].addEventListener("click", event => {
-  const button = event.target.closest("[data-cluster]");
-  if (!button) return;
-  state.cluster = state.cluster === button.dataset.cluster ? "" : button.dataset.cluster;
+function setCluster(cluster) {
+  state.cluster = cluster;
   applyFilters();
-  elements.workspace.scrollIntoView({ block: "start" });
+  elements.treemap.scrollIntoView({ block: "nearest" });
+}
+
+function focusMap() {
+  elements.treemap.scrollIntoView({ block: "start" });
+  const tile = elements["skill-treemap"].querySelector('[data-map-skill="' + state.skill + '"]');
+  (tile && !tile.disabled ? tile : elements.search).focus({ preventScroll: true });
+}
+
+elements.search.addEventListener("input", () => { state.query = elements.search.value; applyFilters(); });
+elements["skill-treemap"].addEventListener("click", event => {
+  const tile = event.target.closest("[data-map-skill]");
+  if (tile) chooseSkill(tile.dataset.mapSkill, true);
+  const header = event.target.closest("[data-cluster]");
+  if (header) setCluster(state.cluster === header.dataset.cluster ? "" : header.dataset.cluster);
+});
+elements["map-overview"].addEventListener("click", () => {
+  const previous = state.cluster;
+  setCluster("");
+  elements["skill-treemap"].querySelector('[data-cluster="' + previous + '"]')?.focus({ preventScroll: true });
+});
+elements["back-to-map"].addEventListener("click", event => {
+  event.preventDefault();
+  focusMap();
 });
 elements["importance-controls"].addEventListener("click", event => {
   const button = event.target.closest("[data-level]");
@@ -289,8 +345,7 @@ elements["nav-method"].addEventListener("click", event => {
 });
 document.querySelector(".skip").addEventListener("click", event => {
   event.preventDefault();
-  elements.workspace.scrollIntoView();
-  elements.search.focus({ preventScroll: true });
+  focusMap();
 });
 document.addEventListener("error", event => {
   const image = event.target;
@@ -312,7 +367,6 @@ window.addEventListener("hashchange", route);
 document.getElementById("skill-total").textContent = atlas.skills.length;
 document.getElementById("cluster-total").textContent = atlas.clusters.length;
 document.getElementById("case-total").textContent = atlas.surveyCases;
-installHero(elements["hero-media"], assets.hero, "opening");
-renderChart();
+renderTreemap();
 renderTierFilter();
 route();

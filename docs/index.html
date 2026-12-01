@@ -14,7 +14,7 @@
   <script defer src="./app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#workspace">스킬 탐색으로 건너뛰기</a>
+  <a class="skip" href="#treemap">스킬 맵으로 건너뛰기</a>
   <header class="site-head">
     <div class="head-inner">
       <a class="brand" href="#skills" aria-label="제조 스킬 지도 홈"><i aria-hidden="true"></i> <span>제조 스킬 지도</span></a>
@@ -23,39 +23,41 @@
   </header>
   <main class="shell">
     <section id="skills-page">
-      <div class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">PHYSICAL AI / 공개 작업 사례</p>
+      <div class="intro">
+        <div>
           <h1>제조 스킬 지도</h1>
-          <p class="hero-note">로봇이 현장에서 어떤 작업을 하는지, 동작과 완료 조건을 공식 데모와 함께 살펴보세요.</p>
-          <dl class="metrics">
-            <div><dt>스킬</dt><dd id="skill-total">77</dd></div>
-            <div><dt>클러스터</dt><dd id="cluster-total">13</dd></div>
-            <div><dt>공개 사례</dt><dd id="case-total">193</dd></div>
-          </dl>
+          <p>Physical AI 기업 45곳의 공개 사례로 정리한 제조 로봇 작업</p>
         </div>
-        <figure class="hero-figure" id="hero-media"></figure>
+        <dl class="metrics">
+          <div><dt>스킬</dt><dd id="skill-total">77</dd></div>
+          <div><dt>클러스터</dt><dd id="cluster-total">13</dd></div>
+          <div><dt>공개 사례</dt><dd id="case-total">193</dd></div>
+        </dl>
       </div>
-      <section class="overview" aria-labelledby="clusters-title">
-        <div class="section-heading">
-          <div><h2 id="clusters-title">스킬 분포</h2><p>클러스터를 선택하면 아래 목록에 적용됩니다.</p></div>
-          <div class="key" aria-label="중요도 범례">
-            <span><i class="level-3"></i>필수</span><span><i class="level-2"></i>유용</span><span><i class="level-1"></i>낮음</span>
+      <section class="overview" id="treemap" aria-labelledby="map-title">
+        <div class="map-heading">
+          <div>
+            <h2 id="map-title">스킬 맵</h2>
+            <p>클러스터를 누르면 확대되고, 스킬을 누르면 작업이 열립니다.</p>
+          </div>
+          <label class="search-control"><i aria-hidden="true"></i><input id="search" type="search" placeholder="스킬, 부품, 기업 검색" aria-label="스킬, 부품, 기업 검색"></label>
+        </div>
+        <div class="map-toolbar">
+          <div class="filter-buttons" id="importance-controls" aria-label="제조 중요도 필터"></div>
+          <div class="map-actions">
+            <button type="button" id="map-overview" class="text-button" hidden>전체 클러스터</button>
+            <button type="button" class="text-button" id="reset-filter" hidden>필터 초기화</button>
           </div>
         </div>
-        <div class="cluster-chart" id="cluster-chart"></div>
+        <div class="skill-treemap" id="skill-treemap"></div>
       </section>
       <section class="workspace" id="workspace" aria-labelledby="index-title">
         <div class="workspace-heading">
           <div><h2 id="index-title">스킬 찾아보기</h2><p id="result-summary" aria-live="polite"></p></div>
-          <button type="button" class="text-button" id="reset-filter">필터 초기화</button>
+          <a href="#treemap" id="back-to-map" class="text-button">스킬 맵으로 ↑</a>
         </div>
         <div class="work-grid">
           <div class="skill-index">
-            <div class="filter-wrap">
-              <label class="search-control"><i aria-hidden="true"></i><input id="search" type="search" placeholder="스킬, 부품, 기업 검색" aria-label="스킬, 부품, 기업 검색"></label>
-              <div class="filter-buttons" id="importance-controls" aria-label="제조 중요도 필터"></div>
-            </div>
             <div class="list-header" aria-hidden="true"><span>스킬</span><span>중요도</span></div>
             <div id="skill-list" class="skill-list"></div>
             <div id="paging" class="paging" hidden><button type="button" id="load-more" class="outline-button">스킬 더 보기</button></div>

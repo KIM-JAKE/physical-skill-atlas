@@ -1,11 +1,4 @@
 globalThis.ATLAS_MEDIA = {
-  "hero": {
-    "title": "Figure 03 · BMW 부품 시퀀싱",
-    "source": "https://www.figure.ai/news/f-03-at-bmw",
-    "image": "https://images.ctfassets.net/qx5k8y1u9drj/1700HRpa34nLxPVDTY2371/5f6ce20d5d5b501c3f61179925d8efbd/Open_Graph_BMW.jpg",
-    "status": "현장 실증",
-    "video": "https://videos.ctfassets.net/qx5k8y1u9drj/33JKTQMBo0UKCR26Q7yOkW/61957b991034ab0b99ca439f1b70dfb5/F03_x_BMW_MP4.mp4"
-  },
   "bySkill": {
     "pick-01": {
       "image": "./visuals/pick-01.webp",
