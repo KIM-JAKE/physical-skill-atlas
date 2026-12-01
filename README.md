@@ -1,4 +1,4 @@
-# 제조 스킬 지도
+# Lorvan AI Skill Map
 
 [웹에서 열기](https://kim-jake.github.io/physical-skill-atlas/)
 
