@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="실제 로봇 작업 영상으로 탐색하는 Physical AI 제조 스킬 지도.">
+  <title>제조 스킬 지도</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./data.js"></script>
+  <script defer src="./media.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">스킬 탐색으로 건너뛰기</a>
+  <header class="site-head">
+    <div class="head-inner">
+      <a class="brand" href="#skills" aria-label="제조 스킬 지도 홈"><i aria-hidden="true"></i> <span>제조 스킬 지도</span></a>
+      <a class="reference-link" id="nav-method" href="#method">분류 기준</a>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="skills-page">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">PHYSICAL AI / 공개 작업 사례</p>
+          <h1>제조 스킬 지도</h1>
+          <p class="hero-note">로봇이 현장에서 어떤 작업을 하는지, 동작과 완료 조건을 공식 데모와 함께 살펴보세요.</p>
+          <dl class="metrics">
+            <div><dt>스킬</dt><dd id="skill-total">77</dd></div>
+            <div><dt>클러스터</dt><dd id="cluster-total">13</dd></div>
+            <div><dt>공개 사례</dt><dd id="case-total">193</dd></div>
+          </dl>
+        </div>
+        <figure class="hero-figure" id="hero-media"></figure>
+      </div>
+      <section class="overview" aria-labelledby="clusters-title">
+        <div class="section-heading">
+          <div><h2 id="clusters-title">스킬 분포</h2><p>클러스터를 선택하면 아래 목록에 적용됩니다.</p></div>
+          <div class="key" aria-label="중요도 범례">
+            <span><i class="level-3"></i>필수</span><span><i class="level-2"></i>유용</span><span><i class="level-1"></i>낮음</span>
+          </div>
+        </div>
+        <div class="cluster-chart" id="cluster-chart"></div>
+      </section>
+      <section class="workspace" id="workspace" aria-labelledby="index-title">
+        <div class="workspace-heading">
+          <div><h2 id="index-title">스킬 찾아보기</h2><p id="result-summary" aria-live="polite"></p></div>
+          <button type="button" class="text-button" id="reset-filter">필터 초기화</button>
+        </div>
+        <div class="work-grid">
+          <div class="skill-index">
+            <div class="filter-wrap">
+              <label class="search-control"><i aria-hidden="true"></i><input id="search" type="search" placeholder="스킬, 부품, 기업 검색" aria-label="스킬, 부품, 기업 검색"></label>
+              <div class="filter-buttons" id="importance-controls" aria-label="제조 중요도 필터"></div>
+            </div>
+            <div class="list-header" aria-hidden="true"><span>스킬</span><span>중요도</span></div>
+            <div id="skill-list" class="skill-list"></div>
+            <div id="paging" class="paging" hidden><button type="button" id="load-more" class="outline-button">스킬 더 보기</button></div>
+          </div>
+          <section id="skill-detail" class="detail" aria-label="선택한 스킬 상세" tabindex="-1"></section>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer class="site-foot"><div class="foot-inner"><span>제조 스킬 지도</span><span>공개 자료 기준 · 2026.12.01</span></div></footer>
+  <dialog id="media-dialog" aria-labelledby="media-dialog-title">
+    <div class="dialog-head"><h2 id="media-dialog-title"></h2><form method="dialog"><button class="dialog-close" aria-label="영상 닫기">×</button></form></div>
+    <div id="dialog-media" class="dialog-media"></div>
+    <a id="dialog-source" target="_blank" rel="noopener noreferrer">공식 출처 열기</a>
+  </dialog>
+  <dialog id="method-dialog" aria-labelledby="method-title">
+    <div class="dialog-head"><h2 id="method-title">분류 기준</h2><form method="dialog"><button class="dialog-close" aria-label="분류 기준 닫기">×</button></form></div>
+    <p>45개 기업의 공개 사례 193건 중 관찰 가능한 동작이 기록된 171건으로 스킬을 정리했습니다. 하나의 사례는 여러 스킬의 근거가 될 수 있습니다.</p>
+    <dl class="method-steps">
+      <div><dt>3 · 매우 필수적</dt><dd>생산라인에서 반복되거나 품질·안전·연속 운영에 직접 영향을 주는 동작.</dd></div>
+      <div><dt>2 · 있으면 좋음</dt><dd>특정 공정에서 가치가 크거나 작업 범위와 유연성을 넓히는 동작.</dd></div>
+      <div><dt>1 · 없어도 됨</dt><dd>공연, 안내 등 일반 제조라인에서 직접 활용할 일이 드문 동작.</dd></div>
+    </dl>
+    <p>현장 운영, 현장 실증, 공개 데모와 시뮬레이션은 각 출처가 공개한 범위에 따라 표기합니다.</p>
+  </dialog>
+</body>
+</html>
